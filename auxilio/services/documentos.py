@@ -269,12 +269,11 @@ def preencher_anexo6(sol, hoje=None) -> Document:
                 par = celula.add_paragraph()
                 _anexar(par, bloco.strip(), base)
 
+    # A linha "Assinatura do (a) Coordenador (a)" fica em branco, como no modelo do edital: o carimbo do gov.br
+    # já identifica quem assinou.
     for par in doc.paragraphs:
         if "-AM" in par.text and "de" in par.text:
             _substituir(par, f"{campus.municipio}-{campus.uf}, {data_extenso(hoje)}.")
-        elif "Assinatura do (a) Coordenador" in par.text:
-            _substituir(par, f"Assinatura do(a) Coordenador(a), {sol.coordenador_nome}, SIAPE {sol.coordenador_siape}")
-            break
     return doc
 
 

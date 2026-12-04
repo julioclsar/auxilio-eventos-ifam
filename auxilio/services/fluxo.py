@@ -131,12 +131,8 @@ def gerar_documentos(sol, user):
 @transaction.atomic
 def gerar_prestacao(sol, user):
     """Gera o Anexo VI (relatório de prestação de contas) e abre a assinatura do coordenador."""
-    faltam = [r for r, v in [("os resultados obtidos", sol.resultados_texto),
-                             ("o nome do(a) coordenador(a)", sol.coordenador_nome),
-                             ("o SIAPE do(a) coordenador(a)", sol.coordenador_siape),
-                             ("o e-mail do(a) coordenador(a)", sol.coordenador_email)] if not v.strip()]
-    if faltam:
-        raise ValidationError("Preencha " + " e ".join(faltam) + " antes de gerar o Anexo VI.")
+    if not sol.resultados_texto.strip():
+        raise ValidationError("Preencha os resultados obtidos antes de gerar o Anexo VI.")
     pdf = geradores.gerar_anexo6(sol, timezone.localdate())
     _novo_documento(sol, "anexo6", "gerado", pdf, f"anexo6_{sol.codigo}.pdf")
     sol.assinaturas.filter(tipo_doc="anexo6").delete()
@@ -218,15 +214,18 @@ def receber_assinado(sol, user, tipo, papel, arquivo):
         previa = sol.assinaturas.filter(tipo_doc=tipo, papel="aluno").first()
         if previa and previa.estado != "assinado":
             raise ValidationError(f"O estudante precisa assinar antes do(a) {regras.PAPEL_ROTULO[papel]}.")
-    esperado = {"aluno": sol.proponente["nome"], "diretor": sol.campus.diretor_nome,
-                "servidor": sol.coordenador_nome}[papel]
+    # O coordenador não informa o nome no sistema (o carimbo do gov.br o identifica), então não há nome a conferir:
+    # lista vazia deixa nomes_ok em None, e o modo estrito exige só pelo menos uma assinatura.
+    esperados = {"aluno": [sol.proponente["nome"]], "diretor": [sol.campus.diretor_nome], "servidor": []}[papel]
     dados = arquivo.read()
-    v = insp.inspecionar(dados, [esperado])
+    v = insp.inspecionar(dados, esperados)
     v["resumo"] = insp.resumo_texto(v)
     if not v["pdf_valido"]:
         raise ValidationError("Não foi possível ler o PDF enviado.")
     if settings.ASSINATURA_ESTRITA and (v["assinaturas"] == 0 or v["nomes_ok"] is False):
         raise ValidationError(v["resumo"])
+    if not esperados:
+        v["resumo"] += " Nome não conferido."
     doc = _novo_documento(sol, tipo, papel, dados, arquivo.name, v)
     ass.estado = "assinado"
     ass.documento = doc

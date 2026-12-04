@@ -237,8 +237,7 @@ class FluxoCompleto(TestCase):
         self.assertEqual(sol.status, "paga")
         self.passar_evento()
         self.aluno.post(f"/s/{pk}/envio/", {"acao": "evento_realizado"})
-        servidor = {"coordenador_nome": "Ana Orientadora Exemplo", "coordenador_siape": "1234567",
-                    "coordenador_email": "ana.orientadora@ifam.edu.br", "coordenador_telefone": "(92) 3333-0000"}
+        servidor = {"coordenador_email": "ana.orientadora@ifam.edu.br"}  # nome e SIAPE saíram: o gov.br identifica
         self.aluno.post(f"/s/{pk}/prestacao/", {"acao": "gerar", "resultados": "", **servidor})
         self.assertFalse(sol.documentos.filter(tipo="anexo6").exists())  # resultados obrigatórios
         self.aluno.post(f"/s/{pk}/prestacao/", {"acao": "gerar", "resultados": "Apresentei o artigo e recebi sugestões.", **servidor})
@@ -313,12 +312,77 @@ class FluxoCompleto(TestCase):
         self.assertIn("Maria Exemplo da Silva", ident.rows[2].cells[0].text)  # proponente igual ao Anexo I
         self.assertIn("Não se aplica", ident.rows[2].cells[-1].text)
         textos = "\n".join(p.text for p in doc.paragraphs)
-        self.assertIn("Coordenador(a), Ana Orientadora Exemplo, SIAPE 1234567", textos)
+        # a linha de assinatura do coordenador fica como no modelo do edital, sem nome nem SIAPE
+        self.assertIn("Assinatura do (a) Coordenador (a)", textos)
+        self.assertNotIn("Ana Orientadora Exemplo", textos)
+        self.assertNotIn("1234567", textos)
         self.assertNotIn("Assinatura do(a) estudante", textos)
         opcoes = [p.text for p in doc.tables[1].rows[1].cells[0].paragraphs if p.text.strip().startswith("(")]
         self.assertTrue(opcoes[3].startswith("( X ) Olimpíadas"), opcoes[3])
         self.assertFalse(any(o.startswith("( X") for i, o in enumerate(opcoes) if i != 3))
         self.assertIn("Fiquei em segundo lugar.", doc.tables[1].rows[5].cells[0].text)
+
+    def test_gerar_anexo6_exige_so_os_resultados(self):
+        pk = self.sol.pk
+        self.ir_para("ag_prestacao")
+        self.aluno.post(f"/s/{pk}/prestacao/", {"acao": "gerar", "resultados": ""})
+        self.assertFalse(self.sol.documentos.filter(tipo="anexo6").exists())
+        # sem nome, SIAPE nem e-mail do(a) coordenador(a)
+        self.aluno.post(f"/s/{pk}/prestacao/", {"acao": "gerar", "resultados": "Apresentei o artigo."})
+        self.assertTrue(self.sol.documentos.filter(tipo="anexo6", origem="gerado").exists())
+        self.assertEqual(list(self.sol.assinaturas.filter(tipo_doc="anexo6").values_list("papel", flat=True)), ["servidor"])
+
+    def test_tela_da_prestacao_so_pede_o_email_do_coordenador_e_opcional(self):
+        pk = self.sol.pk
+        self.ir_para("ag_prestacao")
+        html = self.aluno.get(f"/s/{pk}/prestacao/").content.decode()
+        self.assertNotIn('name="coordenador_nome"', html)
+        self.assertNotIn('name="coordenador_siape"', html)
+        self.assertIn('name="coordenador_email"', html)
+        self.assertNotIn('name="coordenador_email" value="" required', html)
+        self.assertIn("(opcional)", html)
+        # sem e-mail só há o texto para copiar; com e-mail, os links aparecem
+        self.aluno.post(f"/s/{pk}/prestacao/", {"acao": "gerar", "resultados": "Apresentei o artigo."})
+        sem = self.aluno.get(f"/s/{pk}/prestacao/")
+        self.assertContains(sem, "Prezado(a) professor(a),")
+        self.assertContains(sem, "Copiar texto")
+        self.assertNotContains(sem, "Abrir no Gmail")
+        self.aluno.post(f"/s/{pk}/prestacao/", {"acao": "gerar", "resultados": "Apresentei o artigo.",
+                                                "coordenador_email": "ana.orientadora@ifam.edu.br"})
+        self.assertContains(self.aluno.get(f"/s/{pk}/prestacao/"), "Abrir no Gmail")
+
+    def test_email_ao_coordenador_sempre_com_saudacao_generica(self):
+        from auxilio.services import emails
+        self.sol.coordenador_nome = "Ana Orientadora Exemplo"  # campo sem uso: não pode aparecer
+        self.sol.coordenador_email = ""
+        e = emails.servidor_responsavel(self.sol)
+        self.assertTrue(e["corpo"].startswith("Prezado(a) professor(a),"))
+        self.assertNotIn("Ana Orientadora", e["corpo"])
+        self.assertEqual((e["gmail"], e["mailto"]), ("", ""))
+        self.sol.coordenador_email = "ana.orientadora@ifam.edu.br"
+        e = emails.servidor_responsavel(self.sol)
+        self.assertTrue(e["gmail"].startswith("https://mail.google.com/"))
+        self.assertTrue(e["mailto"].startswith("mailto:ana.orientadora@ifam.edu.br?"))
+
+    def test_assinatura_do_coordenador_nao_confere_nome(self):
+        from django.core.exceptions import ValidationError
+        pk = self.sol.pk
+        self.ir_para("ag_prestacao")
+        self.aluno.post(f"/s/{pk}/prestacao/", {"acao": "gerar", "resultados": "Apresentei o artigo."})
+        anexo6 = self.sol.documentos.get(tipo="anexo6", origem="gerado")
+        user = self.sol.aluno
+        self.assertIsNone(insp.inspecionar(pdf_demo("x"), [])["nomes_ok"])  # sem nome esperado, nada a conferir
+        with override_settings(ASSINATURA_ESTRITA=True):
+            with self.assertRaises(ValidationError):  # estrito: sem nenhuma assinatura digital, recusa
+                fluxo.receber_assinado(self.sol, user, "anexo6", "servidor", self.baixar(anexo6))
+            anexo6.arquivo.seek(0)  # o baixar() acima já leu o arquivo
+            assinado = SimpleUploadedFile("assinado.pdf", anexo6.arquivo.read() + b"\n% /ByteRange [0 10 20 30]\n",
+                                          content_type="application/pdf")
+            fluxo.receber_assinado(self.sol, user, "anexo6", "servidor", assinado)  # uma assinatura basta
+        ass = self.sol.assinaturas.get(tipo_doc="anexo6", papel="servidor")
+        self.assertEqual(ass.estado, "assinado")
+        self.assertIn("Nome não conferido", ass.nota)
+        self.assertTrue(any("Nome não conferido" in h.texto for h in self.sol.historico.all()))
 
     def test_anexo3_mostra_as_diarias_na_hospedagem(self):
         from auxilio.services.documentos import _celulas_unicas, preencher_anexo3

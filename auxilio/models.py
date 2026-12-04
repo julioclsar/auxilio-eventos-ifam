@@ -165,7 +165,9 @@ class Solicitacao(models.Model):
     recurso_texto = models.TextField(blank=True)
 
     # Prestação de contas e desistência
-    # Coordenador(a) da participação: aparece no Anexo VI como proponente e assina o relatório.
+    # Coordenador(a) da participação, que assina o Anexo VI. Só o e-mail é usado (para montar o pedido de assinatura).
+    # Nome, SIAPE e telefone ficam no modelo sem uso: o Anexo VI sai com a linha de assinatura em branco, como no
+    # modelo do edital, e o carimbo do gov.br identifica quem assinou.
     coordenador_nome = models.CharField("Nome do(a) servidor(a) responsável", max_length=120, blank=True)
     coordenador_siape = models.CharField("SIAPE", max_length=20, blank=True)
     coordenador_email = models.EmailField("E-mail do(a) servidor(a)", blank=True)

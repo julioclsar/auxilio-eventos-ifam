@@ -28,7 +28,7 @@ Segue o Design System Institucional do IFAM (versão 2), com a logo oficial no c
 5. O Anexo I é o único que o Diretor-Geral assina. O sistema monta o e-mail para ele. Quando ele devolve o PDF assinado, o estudante envia aqui.
 6. Só então o dossiê é liberado. O estudante envia o PDF único ao Protocolo e registra o número do processo.
 7. Acompanhamento da análise e do recurso. O recurso só é aceito dentro de 2 dias úteis (item 8.2).
-8. Prestação de contas, que abre depois do fim do evento. O estudante informa o coordenador e os resultados, que entram no Anexo VI, envia para o coordenador assinar atestando, anexa as comprovações (vários arquivos por item) e o sistema monta o PDF único da prestação com o e-mail ao CCFC, com cópia ao DGPOS, pedindo a juntada ao processo no SIPAC (item 10.3).
+8. Prestação de contas, que abre depois do fim do evento. O estudante informa os resultados, que entram no Anexo VI (e, se quiser, o e-mail do coordenador), envia para o coordenador assinar atestando, anexa as comprovações (vários arquivos por item) e o sistema monta o PDF único da prestação com o e-mail ao CCFC, com cópia ao DGPOS, pedindo a juntada ao processo no SIPAC (item 10.3).
 9. Desistência (item 10.4). Antes do pagamento, cancela e gera o e-mail de suspensão à Direção-Geral. Depois do pagamento, abre a devolução por GRU, com e-mail pedindo a guia, envio do comprovante e confirmação pelo analista.
 10. Bloqueios. GRU pendente (item 10.5) ou prestação de contas vencida (item 10.6) impedem nova solicitação até a regularização.
 
@@ -105,7 +105,7 @@ Copie essa pasta com frequência.
 - As janelas de submissão cadastradas do edital vão só até agosto. Quando sair um novo calendário, ajuste em Edital, no admin.
 
 - Prestação de contas segue o Art. 29, I, da Resolução 001-CONSUP/IFAM/2024, citado no item 10.3 do edital. São exigidos o certificado de participação, o relatório (Anexo VI) assinado pelo coordenador e as passagens de ida e volta. O Anexo VI acrescenta o recibo da hospedagem. Para incluir outra comprovação, acrescente o tipo em `COMPROVACOES_PRESTACAO`, em `auxilio/regras.py`.
-- No Anexo VI o proponente é o mesmo do Anexo I (o estudante, com SIAPE "Não se aplica"). Só o coordenador assina, atestando os resultados, com nome e SIAPE na linha de assinatura. O sistema monta o e-mail pedindo a assinatura.
+- No Anexo VI o proponente é o mesmo do Anexo I (o estudante, com SIAPE "Não se aplica"). Só o coordenador assina, atestando os resultados, e a linha "Assinatura do (a) Coordenador (a)" fica em branco, como no modelo do edital: o carimbo do gov.br identifica quem assinou, então o sistema não pede nome nem SIAPE dele. O e-mail do coordenador é opcional e serve só para montar o e-mail pedindo a assinatura.
 - O comprovante da GRU não desbloqueia o estudante sozinho. O analista confirma a devolução no painel dele (ou um administrador muda o status no admin).
 
 ## Testes

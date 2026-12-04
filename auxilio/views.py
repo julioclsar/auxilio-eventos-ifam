@@ -698,11 +698,8 @@ def sol_prestacao(request, pk):
                 raise ValidationError("A prestação de contas não está aberta para envio agora.")
             if acao == "gerar":
                 sol.resultados_texto = request.POST.get("resultados", "").strip()[:6000]
-                sol.coordenador_nome = request.POST.get("coordenador_nome", "").strip()[:120]
-                sol.coordenador_siape = request.POST.get("coordenador_siape", "").strip()[:20]
                 sol.coordenador_email = request.POST.get("coordenador_email", "").strip()[:254]
-                sol.save(update_fields=["resultados_texto", "coordenador_nome", "coordenador_siape",
-                                        "coordenador_email"])
+                sol.save(update_fields=["resultados_texto", "coordenador_email"])
                 fluxo.gerar_prestacao(sol, request.user)
                 messages.success(request, "Anexo VI gerado com os seus resultados. Baixe, assine e envie de volta.")
             elif acao == "assinado_servidor":
@@ -745,9 +742,8 @@ def sol_prestacao(request, pk):
         c["email_prestacao"] = emails.prestacao(sol)
     c["anexo6"] = sol.documentos.filter(tipo="anexo6", origem="gerado").order_by("-versao").first()
     c["ass6_servidor"] = sol.assinaturas.filter(tipo_doc="anexo6", papel="servidor").first()
-    if not sol.coordenador_nome and sol.proponente["servidor"]:
-        prop = sol.proponente
-        sol.coordenador_nome, sol.coordenador_siape, sol.coordenador_email = prop["nome"], prop["siape"], prop["email"]
+    if not sol.coordenador_email and sol.proponente["servidor"]:
+        sol.coordenador_email = sol.proponente["email"]  # servidor proponente: sugere o e-mail dele (só na tela)
     c["email_servidor"] = emails.servidor_responsavel(sol)
     exigidos = {"prest_certificado"}
     if calculo.efetivo(sol, "traslado"):

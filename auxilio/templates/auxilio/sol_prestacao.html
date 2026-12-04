@@ -35,10 +35,8 @@
   <p class="muted pequeno">O relatório presta contas do que a viagem trouxe. Você aparece como proponente, igual no Anexo I, escreve os resultados, e o(a) coordenador(a) confere e assina atestando. O sistema preenche o resto.</p>
   <form method="post" class="lento">{% csrf_token %}<input type="hidden" name="acao" value="gerar">
     <div class="campos">
-      <div class="campo"><label for="coordenador_nome">Coordenador(a)</label><input type="text" id="coordenador_nome" name="coordenador_nome" value="{{ sol.coordenador_nome }}" required>
-        <div class="ajuda">Servidor(a) que coordena a sua participação, normalmente o(a) orientador(a).</div></div>
-      <div class="campo"><label for="coordenador_siape">SIAPE do(a) coordenador(a)</label><input type="text" id="coordenador_siape" name="coordenador_siape" value="{{ sol.coordenador_siape }}" required></div>
-      <div class="campo"><label for="coordenador_email">E-mail do(a) coordenador(a)</label><input type="email" id="coordenador_email" name="coordenador_email" value="{{ sol.coordenador_email }}" required></div>
+      <div class="campo"><label for="coordenador_email">E-mail do(a) coordenador(a) <span class="muted">(opcional)</span></label><input type="email" id="coordenador_email" name="coordenador_email" value="{{ sol.coordenador_email }}">
+        <div class="ajuda">Servidor(a) que coordena a sua participação, normalmente o(a) orientador(a). Serve só para montar o e-mail pedindo a assinatura. O nome dele(a) vem da assinatura do gov.br.</div></div>
       <div class="campo larga"><label for="resultados">Resultados obtidos com a participação</label>
         <textarea id="resultados" name="resultados" rows="6" required>{{ sol.resultados_texto }}</textarea>
         <div class="ajuda">Destaque a relação entre a participação no evento, os resultados obtidos e a sua permanência e êxito no curso (orientação do Anexo VI).</div></div>
@@ -56,13 +54,13 @@
     {% if ass6_servidor.estado != 'assinado' %}
       <ol class="pequeno">
         <li><a href="{% url 'baixar' anexo6.pk %}" target="_blank">Baixe o Anexo VI gerado</a>.</li>
-        <li>Envie para {{ email_servidor.para }} com o texto abaixo.</li>
+        <li>Envie {% if email_servidor.para %}para {{ email_servidor.para }}{% else %}ao(à) coordenador(a){% endif %} com o texto abaixo.</li>
         <li>Quando voltar assinado, envie o PDF aqui.</li>
       </ol>
       <div class="rascunho-email" id="corpo-servidor">{{ email_servidor.corpo }}</div>
       <p class="pequeno muted" style="margin-top:.4rem">Assunto {{ email_servidor.assunto }}</p>
       <div class="linha" style="margin-top:.4rem">
-        <a class="btn sec mini" href="{{ email_servidor.gmail }}&authuser={{ user.email|urlencode }}" target="_blank" rel="noopener">Abrir no Gmail</a>
+        {% if email_servidor.gmail %}<a class="btn sec mini" href="{{ email_servidor.gmail }}&authuser={{ user.email|urlencode }}" target="_blank" rel="noopener">Abrir no Gmail</a>{% endif %}
         <button class="btn sec mini" type="button" onclick="navigator.clipboard.writeText(document.getElementById('corpo-servidor').innerText)">Copiar texto</button>
       </div>
     {% elif ass6_servidor.nota %}<p class="pequeno muted">{{ ass6_servidor.nota }}</p>{% endif %}

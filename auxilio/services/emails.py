@@ -208,11 +208,13 @@ def servidor_responsavel(sol):
     p, e = sol.perfil, sol.edital
     assunto = f"Assinatura do relatório de prestação de contas (Anexo VI) – {sol.proponente['nome']}"
     corpo = (
-        f"Prezado(a) {sol.coordenador_nome or 'professor(a)'},\n\n"
+        "Prezado(a) professor(a),\n\n"
         f"Encaminho em anexo o Relatório de Prestação de Contas (Anexo VI) do Edital nº {e.numero}, referente à "
         f"participação no evento {sol.evento_nome}. Peço que confira e assine como coordenador(a) e me devolva o PDF "
         "assinado por e-mail, para concluir a prestação de contas.\n\n"
         f"Atenciosamente,\n{_quem(sol)}"
     )
-    return {"para": sol.coordenador_email, "cc": "", "assunto": assunto, "corpo": corpo,
-            "mailto": mailto(sol.coordenador_email, assunto, corpo), "gmail": gmail(sol.coordenador_email, assunto, corpo)}
+    para = sol.coordenador_email
+    # Sem e-mail do(a) coordenador(a) só há o texto para copiar: sem destinatário, os links de Gmail e mailto não servem.
+    return {"para": para, "cc": "", "assunto": assunto, "corpo": corpo,
+            "mailto": mailto(para, assunto, corpo) if para else "", "gmail": gmail(para, assunto, corpo) if para else ""}
